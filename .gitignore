@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+package-lock.json
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Environment
+.env
+.env.local
+.env.production
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Development
+events/
+ngrok.zip
+ngrok.exe
+localtunnel/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
