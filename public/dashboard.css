@@ -426,6 +426,131 @@ body {
     font-size: 14px;
 }
 
+/* Players Section */
+.players-section {
+    background: var(--bg-secondary);
+    border-radius: 16px;
+    border: 2px solid var(--border-color);
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+    overflow: hidden;
+    margin-bottom: 32px;
+}
+
+.section-header,
+.players-section .section-header {
+    padding: 24px 32px;
+    border-bottom: 2px solid var(--border-color);
+    background: rgba(3, 3, 3, 0.6);
+}
+
+.section-title {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.section-title .material-icons {
+    color: var(--accent-orange);
+    font-size: 32px;
+}
+
+.section-title h2 {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.player-count-badge {
+    background: rgba(232, 153, 72, 0.2);
+    color: var(--accent-orange);
+    padding: 4px 12px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    border: 1px solid rgba(232, 153, 72, 0.3);
+}
+
+.players-list {
+    padding: 24px 32px;
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.players-list::-webkit-scrollbar {
+    width: 12px;
+}
+
+.players-list::-webkit-scrollbar-track {
+    background: var(--bg-primary);
+}
+
+.players-list::-webkit-scrollbar-thumb {
+    background: var(--border-color);
+    border-radius: 6px;
+}
+
+.players-list::-webkit-scrollbar-thumb:hover {
+    background: var(--accent-orange);
+}
+
+.player-item {
+    background: var(--bg-card);
+    border: 2px solid var(--border-color);
+    border-left: 4px solid var(--success);
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    animation: slideIn 0.3s ease;
+    transition: all 0.3s ease;
+}
+
+.player-item:hover {
+    background: var(--bg-hover);
+    transform: translateX(4px);
+    border-left-width: 6px;
+}
+
+.player-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.player-status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--success);
+    box-shadow: 0 0 8px var(--success);
+    animation: pulse 2s infinite;
+}
+
+.player-name {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.player-meta {
+    text-align: right;
+}
+
+.player-time {
+    font-size: 13px;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.player-time .material-icons {
+    font-size: 16px;
+    color: var(--accent-orange);
+}
+
 /* Responsive Design */
 @media (max-width: 768px) {
     .container {

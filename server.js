@@ -56,6 +56,14 @@ function initializeDatabase() {
             lastSeen DATETIME
         )`);
 
+        // Online players table (active connections)
+        db.run(`CREATE TABLE IF NOT EXISTS online_players (
+            playerId TEXT PRIMARY KEY,
+            playerName TEXT,
+            connectedAt DATETIME DEFAULT CURRENT_TIMESTAMP,
+            lastSeen DATETIME DEFAULT CURRENT_TIMESTAMP
+        )`);
+
         console.log('Database tables initialized.');
     });
 }
@@ -117,18 +125,26 @@ app.post('/api/events', (req, res) => {
     processEvent(eventData);
 });
 
-// 2. Get Recent Events (for Live View)
+// 2. Get Recent Events
 app.get('/api/events/recent', (req, res) => {
-    db.all('SELECT * FROM events ORDER BY timestamp DESC LIMIT 50', [], (err, rows) => {
+    const limit = parseInt(req.query.limit) || 50;
+    db.all(`SELECT * FROM events ORDER BY timestamp DESC LIMIT ?`, [limit], (err, rows) => {
         if (err) {
-            return res.status(500).json({ error: err.message });
+            console.error('Error fetching events:', err.message);
+            return res.status(500).json({ error: 'Database error' });
         }
-        // Parse payload back to JSON
-        const events = rows.map(row => ({
-            ...row,
-            payload: JSON.parse(row.payload)
-        }));
-        res.json(events);
+        res.json(rows);
+    });
+});
+
+// 3. Get Online Players
+app.get('/api/players/online', (req, res) => {
+    db.all(`SELECT * FROM online_players ORDER BY connectedAt ASC`, (err, rows) => {
+        if (err) {
+            console.error('Error fetching online players:', err.message);
+            return res.status(500).json({ error: 'Database error' });
+        }
+        res.json(rows);
     });
 });
 
@@ -138,17 +154,61 @@ function processEvent(data) {
         const icon = data.victimType === 'PLAYER' ? '💀' : (data.victimType === 'AI' ? '🤖' : '💥');
         console.log(`[GAMEPLAY] ${icon} KILL: ${data.killerName} -> ${data.victimName} (${data.victimType}) with ${data.weapon || 'Unknown'} (${data.distance || '0'}m)`);
 
-        // TODO: Store specific stats based on victimType
+        // Update lastSeen for killer
+        if (data.killerPlayerId) {
+            db.run(`UPDATE online_players SET lastSeen = CURRENT_TIMESTAMP WHERE playerId = ?`, [data.killerPlayerId]);
+        }
     } else if (data.type === 'PLAYER_CONNECT') {
+        console.log(`[PLAYER] 🟢 Player connected: ${data.playerName} (ID: ${data.playerId})`);
+
+        // Add to persistent players table
         db.run(`INSERT INTO players (steamId, name, lastSeen) 
                 VALUES (?, ?, CURRENT_TIMESTAMP)
                 ON CONFLICT(steamId) DO UPDATE SET 
                 name = excluded.name,
                 lastSeen = CURRENT_TIMESTAMP`,
             [data.playerId, data.playerName]);
+
+        // Add to online players table
+        db.run(`INSERT INTO online_players (playerId, playerName, connectedAt, lastSeen)
+                VALUES (?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+                ON CONFLICT(playerId) DO UPDATE SET
+                playerName = excluded.playerName,
+                lastSeen = CURRENT_TIMESTAMP`,
+            [data.playerId, data.playerName], function (err) {
+                if (!err) {
+                    // Broadcast updated player list
+                    broadcastPlayerList();
+                }
+            });
+    } else if (data.type === 'PLAYER_DISCONNECT') {
+        console.log(`[PLAYER] 🔴 Player disconnected: ${data.playerName} (ID: ${data.playerId})`);
+
+        // Remove from online players
+        db.run(`DELETE FROM online_players WHERE playerId = ?`, [data.playerId], function (err) {
+            if (!err) {
+                // Broadcast updated player list
+                broadcastPlayerList();
+            }
+        });
     } else if (data.type === 'PLAYER_UNCONSCIOUS') {
         console.log(`[GAMEPLAY] Player ${data.playerName} (ID: ${data.playerId}) is now ${data.state ? 'UNCONSCIOUS' : 'CONSCIOUS'}`);
+
+        // Update lastSeen
+        if (data.playerId) {
+            db.run(`UPDATE online_players SET lastSeen = CURRENT_TIMESTAMP WHERE playerId = ?`, [data.playerId]);
+        }
     }
+}
+
+// Helper: Broadcast current player list to all connected clients
+function broadcastPlayerList() {
+    db.all(`SELECT * FROM online_players ORDER BY connectedAt ASC`, (err, rows) => {
+        if (!err) {
+            io.emit('playersUpdate', rows);
+            console.log(`📡 Broadcasting player list: ${rows.length} online`);
+        }
+    });
 }
 
 // Start Server

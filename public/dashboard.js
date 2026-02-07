@@ -23,6 +23,11 @@ socket.on('newEvent', (event) => {
     addEventToFeed(event);
 });
 
+socket.on('playersUpdate', (players) => {
+    console.log('👥 Players list updated:', players);
+    renderPlayersList(players);
+});
+
 // Fetch initial events on page load
 async function fetchInitialEvents() {
     try {
@@ -48,10 +53,79 @@ async function fetchInitialEvents() {
         });
 
         updateStats();
-
     } catch (error) {
-        console.error('Error fetching events:', error);
+        console.error('Error fetching initial events:', error);
     }
+
+    // Fetch online players
+    fetchOnlinePlayers();
+}
+
+// Fetch Online Players
+async function fetchOnlinePlayers() {
+    try {
+        const response = await fetch('/api/players/online');
+        const players = await response.json();
+        console.log('Fetched online players:', players);
+        renderPlayersList(players);
+    } catch (error) {
+        console.error('Error fetching online players:', error);
+    }
+}
+
+// Render Players List
+function renderPlayersList(players) {
+    const playersList = document.getElementById('playersList');
+    const onlineCount = document.getElementById('onlineCount');
+    const playerCountStat = document.getElementById('playerCount');
+
+    // Update counts
+    onlineCount.textContent = players.length;
+    playerCountStat.textContent = players.length;
+
+    if (players.length === 0) {
+        playersList.innerHTML = `
+            <div class="empty-state">
+                <span class="material-icons empty-icon">person_off</span>
+                <p>No players online</p>
+            </div>
+        `;
+        return;
+    }
+
+    // Render player items
+    playersList.innerHTML = players.map(player => {
+        const connectedTime = getTimeSince(player.connectedAt);
+        return `
+            <div class="player-item">
+                <div class="player-info">
+                    <div class="player-status-dot"></div>
+                    <div class="player-name">${escapeHtml(player.playerName)}</div>
+                </div>
+                <div class="player-meta">
+                    <div class="player-time">
+                        <span class="material-icons">schedule</span>
+                        <span>${connectedTime}</span>
+                    </div>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+// Helper: Calculate time since connection
+function getTimeSince(timestamp) {
+    const now = new Date();
+    const then = new Date(timestamp);
+    const seconds = Math.floor((now - then) / 1000);
+
+    if (seconds < 60) return `${seconds}s ago`;
+    const minutes = Math.floor(seconds / 60);
+    if (minutes < 60) return `${minutes}m ago`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `${hours}h ago`;
+    const days = Math.floor(hours / 24);
+    return `${days}d ago`;
 }
 
 function addEventToFeed(event, animate = true) {
