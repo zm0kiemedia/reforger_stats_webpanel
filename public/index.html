@@ -1,47 +1,82 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Reforger Stats - Live View</title>
-    <style>
-        body { font-family: sans-serif; background: #1a1a1a; color: #fff; padding: 20px; }
-        .event-card { background: #2a2a2a; border-left: 5px solid #007bff; margin-bottom: 10px; padding: 15px; border-radius: 4px; }
-        .timestamp { color: #888; font-size: 0.8em; }
-        .type { font-weight: bold; color: #007bff; }
-        h1 { border-bottom: 1px solid #444; padding-bottom: 10px; }
-    </style>
+    <title>Gamemaster Dashboard - Arma Reforger Stats</title>
+
+    <!-- Google Material Icons -->
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="dashboard.css">
 </head>
+
 <body>
-    <h1>Live Events Monitor</h1>
-    <div id="events-container">Loading...</div>
+    <div class="container">
+        <header class="header">
+            <div class="header-content">
+                <div class="header-title">
+                    <span class="material-icons header-icon">sports_esports</span>
+                    <h1>Gamemaster Dashboard</h1>
+                </div>
+                <div class="server-status">
+                    <span class="status-indicator online"></span>
+                    <span>Server Online</span>
+                </div>
+            </div>
+        </header>
 
-    <script>
-        async function fetchEvents() {
-            try {
-                const response = await fetch('/api/events/recent');
-                const events = await response.json();
-                const container = document.getElementById('events-container');
-                container.innerHTML = ''; // Clear current
+        <main class="main-content">
+            <div class="stats-overview">
+                <div class="stat-card">
+                    <span class="material-icons stat-icon">people</span>
+                    <div class="stat-content">
+                        <div class="stat-value" id="playerCount">0</div>
+                        <div class="stat-label">Players Online</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <span class="material-icons stat-icon">dangerous</span>
+                    <div class="stat-content">
+                        <div class="stat-value" id="killCount">0</div>
+                        <div class="stat-label">Total Kills</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <span class="material-icons stat-icon">event</span>
+                    <div class="stat-content">
+                        <div class="stat-value" id="eventCount">0</div>
+                        <div class="stat-label">Events Today</div>
+                    </div>
+                </div>
+            </div>
 
-                events.forEach(event => {
-                    const el = document.createElement('div');
-                    el.className = 'event-card';
-                    el.innerHTML = `
-                        <div class="timestamp">${new Date(event.timestamp).toLocaleString()}</div>
-                        <div class="type">${event.type}</div>
-                        <pre>${JSON.stringify(event.payload, null, 2)}</pre>
-                    `;
-                    container.appendChild(el);
-                });
-            } catch (err) {
-                console.error(err);
-            }
-        }
+            <div class="feed-section">
+                <div class="feed-header">
+                    <div class="feed-title">
+                        <span class="material-icons">podcasts</span>
+                        <h2>Live Event Feed</h2>
+                        <span class="live-indicator">● LIVE</span>
+                    </div>
+                    <button class="clear-btn" onclick="clearFeed()">
+                        <span class="material-icons">delete_sweep</span>
+                        Clear
+                    </button>
+                </div>
+                <div class="event-feed" id="eventFeed">
+                    <div class="empty-state">
+                        <span class="material-icons empty-icon">inbox</span>
+                        <p>Waiting for events...</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
 
-        // Poll every 2 seconds
-        setInterval(fetchEvents, 2000);
-        fetchEvents();
-    </script>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="dashboard.js"></script>
 </body>
+
 </html>
