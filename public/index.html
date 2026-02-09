@@ -6,14 +6,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gamemaster Dashboard - Arma Reforger Stats</title>
 
-    <!-- Google Material Icons -->
+    <!-- Google Material Icons & Fonts -->
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Rajdhani:wght@500;600;700&display=swap"
+        rel="stylesheet">
 
     <link rel="stylesheet" href="dashboard.css">
 </head>
 
 <body>
+    <div class="app-background"></div>
+    <div class="scanline"></div>
     <div class="container">
         <header class="header">
             <div class="header-content">
@@ -21,71 +25,200 @@
                     <span class="material-icons header-icon">sports_esports</span>
                     <h1>Gamemaster Dashboard</h1>
                 </div>
-                <div class="server-status">
-                    <span class="status-indicator online"></span>
-                    <span>Server Online</span>
+                <div class="header-actions">
+                    <div class="server-status">
+                        <span class="status-indicator online"></span>
+                        <span>Server Online</span>
+                    </div>
+                    <div id="authSection">
+                        <a href="/auth/steam" class="btn-steam">
+                            <span class="material-icons">login</span> Sign in with Steam
+                        </a>
+                    </div>
                 </div>
             </div>
         </header>
 
+        <nav class="main-tabs" id="mainTabs" style="display: none;">
+            <button class="tab-btn active" data-tab="dashboard" onclick="switchTab('dashboard')">
+                <span class="material-icons">dashboard</span> DASHBOARD
+            </button>
+            <button class="tab-btn" data-tab="admin" onclick="switchTab('admin')">
+                <span class="material-icons">admin_panel_settings</span> ADMIN
+            </button>
+        </nav>
+
         <main class="main-content">
-            <div class="stats-overview">
-                <div class="stat-card">
-                    <span class="material-icons stat-icon">people</span>
-                    <div class="stat-content">
-                        <div class="stat-value" id="playerCount">0</div>
-                        <div class="stat-label">Players Online</div>
+            <div id="dashboardView" class="tab-view animated-fade">
+                <!-- Mission Control (Admin/GM Only) -->
+                <div id="missionControl" class="mission-control" style="display: none;">
+                    <div class="card-header">
+                        <span class="material-icons">military_tech</span>
+                        <h3>Mission Control</h3>
+                    </div>
+                    <div class="mission-actions">
+                        <div id="activeMissionControls" style="display: none;">
+                            <span class="mission-status active">Mission In Progress</span>
+                            <button id="endMissionBtn" class="btn-danger">End Mission</button>
+                        </div>
+                        <div id="inactiveMissionControls">
+                            <input type="text" id="missionName" placeholder="Mission Name (Optional)"
+                                class="form-control">
+                            <button id="startMissionBtn" class="btn-success">Start Mission</button>
+                        </div>
                     </div>
                 </div>
-                <div class="stat-card">
-                    <span class="material-icons stat-icon">dangerous</span>
-                    <div class="stat-content">
-                        <div class="stat-value" id="killCount">0</div>
-                        <div class="stat-label">Total Kills</div>
-                    </div>
-                </div>
-                <div class="stat-card">
-                    <span class="material-icons stat-icon">event</span>
-                    <div class="stat-content">
-                        <div class="stat-value" id="eventCount">0</div>
-                        <div class="stat-label">Events Today</div>
-                    </div>
-                </div>
-            </div>
 
-            <!-- Online Players Section -->
-            <div class="players-section">
-                <div class="section-header">
-                    <div class="section-title">
-                        <span class="material-icons">group</span>
-                        <h2>Online Players</h2>
-                        <span class="player-count-badge" id="onlineCount">0</span>
+                <!-- Scoreboard (Visible on Mission End) -->
+                <div id="scoreboardSection" class="scoreboard-section" style="display: none;">
+                    <div class="section-header center">
+                        <h2>Mission Scoreboard</h2>
+                        <p id="missionResultName">Operation Finished</p>
+                    </div>
+                    <div class="scoreboard-container">
+                        <table class="scoreboard-table">
+                            <thead>
+                                <tr>
+                                    <th>Player</th>
+                                    <th>Kills</th>
+                                    <th>Deaths</th>
+                                    <th>K/D</th>
+                                </tr>
+                            </thead>
+                            <tbody id="scoreboardBody">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
                     </div>
                 </div>
-                <div class="players-list" id="playersList">
-                    <div class="empty-state">
-                        <span class="material-icons empty-icon">person_off</span>
-                        <p>No players online</p>
-                    </div>
-                </div>
-            </div>
 
-            <div class="feed-section">
-                <div class="feed-header">
-                    <div class="feed-title">
-                        <span class="material-icons">podcasts</span>
-                        <h2>Live Event Feed</h2>
-                        <span class="live-indicator">● LIVE</span>
+                <div class="stats-overview">
+                    <div class="stat-card">
+                        <span class="material-icons stat-icon">people</span>
+                        <div class="stat-content">
+                            <div class="stat-value" id="playerCount">0</div>
+                            <div class="stat-label">Players Online</div>
+                        </div>
                     </div>
-                    <button class="clear-btn" onclick="clearFeed()">
-                        <span class="material-icons">delete_sweep</span>
-                        Clear
-                    </button>
+                    <div class="stat-card">
+                        <span class="material-icons stat-icon">dangerous</span>
+                        <div class="stat-content">
+                            <div class="stat-value" id="killCount">0</div>
+                            <div class="stat-label">Total Kills</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <span class="material-icons stat-icon">event</span>
+                        <div class="stat-content">
+                            <div class="stat-value" id="eventCount">0</div>
+                            <div class="stat-label">Events Today</div>
+                        </div>
+                    </div>
                 </div>
-                <div class="event-feed" id="eventFeed">
-                    <div class="empty-state">
-                        <span class="material-icons empty-icon">inbox</span>
-                        <p>Waiting for events...</p>
+
+                <!-- Online Players Section -->
+                <div class="players-section">
+                    <div class="section-header">
+                        <div class="section-title">
+                            <span class="material-icons">group</span>
+                            <h2>Online Players</h2>
+                            <span class="player-count-badge" id="onlineCount">0</span>
+                        </div>
+                    </div>
+                    <div class="players-list" id="playersList">
+                        <div class="empty-state">
+                            <span class="material-icons empty-icon">person_off</span>
+                            <p>No players online</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mission History Section (Visible when no active mission) -->
+                <div id="historySection" class="history-section" style="display: none;">
+                    <div class="section-header">
+                        <div class="section-title">
+                            <span class="material-icons">history</span>
+                            <h2>Mission History</h2>
+                        </div>
+                    </div>
+                    <div class="history-list" id="historyList">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <div id="feedSection" class="feed-section" style="display: none;">
+                    <div class="feed-header">
+                        <div class="feed-title">
+                            <span class="material-icons">podcasts</span>
+                            <h2>Live Event Feed</h2>
+                            <span class="live-indicator">● LIVE</span>
+                        </div>
+                        <button class="clear-btn" onclick="clearFeed()">
+                            <span class="material-icons">delete_sweep</span>
+                            Clear
+                        </button>
+                    </div>
+                    <div class="event-feed" id="eventFeed">
+                        <div class="empty-state">
+                            <span class="material-icons empty-icon">inbox</span>
+                            <p>Waiting for events...</p>
+                        </div>
+                    </div>
+                </div>
+            </div> <!-- End Dashboard View -->
+
+            <!-- Admin View -->
+            <div id="adminView" class="tab-view animated-fade" style="display: none;">
+                <!-- User Management -->
+                <div class="tactical-panel">
+                    <div class="panel-header">
+                        <h3><span class="material-icons">people</span> User Management</h3>
+                    </div>
+                    <div class="panel-body">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>User</th>
+                                    <th>Role</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="userTableBody">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Invite Management -->
+                <div class="tactical-panel" style="margin-top: 2rem;">
+                    <div class="panel-header">
+                        <h3><span class="material-icons">vpn_key</span> Invite Management</h3>
+                        <div class="invite-actions">
+                            <select id="newInviteRole" class="role-select">
+                                <option value="player">Player</option>
+                                <option value="gamemaster">Gamemaster</option>
+                                <option value="admin">Admin</option>
+                            </select>
+                            <button class="btn-action" onclick="createInvite()">
+                                <span class="material-icons">add</span> Generate Code
+                            </button>
+                        </div>
+                    </div>
+                    <div class="panel-body">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Code</th>
+                                    <th>Role</th>
+                                    <th>Created By</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inviteTableBody">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
                     </div>
                 </div>
             </div>
@@ -93,7 +226,7 @@
     </div>
 
     <script src="/socket.io/socket.io.js"></script>
-    <script src="dashboard.js"></script>
+    <script src="dashboard.js?v=1.1"></script>
 </body>
 
 </html>
